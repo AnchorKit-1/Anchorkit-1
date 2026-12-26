@@ -123,17 +123,33 @@ Verified on (CI matrix, `.github/workflows/ci.yml`, runs on every push/PR to `ma
 
 ### Commands
 
+Use the root [`Makefile`](Makefile) as the standard entry point for both the
+Soroban contract crate (`anchorkit`) and the companion CLI (`anchorkit-cli`):
+
 ```sh
 # Install the WASM target if not already present
 # (rust-toolchain.toml handles this automatically)
 rustup target add wasm32v1-none
 
-# Run the unit test suite
-cargo test
+# Build the release WASM contract (wasm32v1-none) and the CLI binary
+make build
 
-# Build the deployable contract
-cargo build --target wasm32v1-none --release
+# Run the unit test suites for both the contract and CLI
+make test
+
+# Run clippy across both crates (fails on any warning)
+make lint
+
+# Format both crates with rustfmt (or `make fmt-check` to verify without writing)
+make fmt
 ```
+
+Individual crate targets (`make build-contract`, `make build-cli`,
+`make test-contract`, `make test-cli`, `make lint-contract`, `make lint-cli`)
+and `make help` are also available. Under the hood these wrap the standard Cargo
+invocations (`cargo build -p anchorkit --target wasm32v1-none --release`,
+`cargo build -p anchorkit-cli --release`, `cargo test`, `cargo clippy --all-targets -- -D warnings`,
+and `cargo fmt`).
 
 ### Windows note
 
