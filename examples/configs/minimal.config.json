@@ -1,0 +1,5 @@
+{
+  "$schema": "../../config_schema.json",
+  "schemaVersion": "1.0.0",
+  "anchorUrl": "https://testanchor.stellar.org"
+}

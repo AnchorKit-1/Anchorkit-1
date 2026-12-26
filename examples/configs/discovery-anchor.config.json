@@ -1,0 +1,59 @@
+{
+  "$schema": "../../config_schema.json",
+  "schemaVersion": "1.0.0",
+  "anchorUrl": "https://testanchor.stellar.org",
+  "domain": "testanchor.stellar.org",
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "contractId": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "timeout": 15000,
+  "endpoints": {
+    "stellarToml": "https://testanchor.stellar.org/.well-known/stellar.toml",
+    "webAuth": "https://testanchor.stellar.org/auth",
+    "transferServer": "https://testanchor.stellar.org/sep6",
+    "transferServerSep24": "https://testanchor.stellar.org/sep24",
+    "kycServer": "https://testanchor.stellar.org/kyc",
+    "directPaymentServer": "https://testanchor.stellar.org/sep31",
+    "anchorQuoteServer": "https://testanchor.stellar.org/sep38",
+    "horizon": "https://horizon-testnet.stellar.org"
+  },
+  "streaming": {
+    "maxWatched": 50,
+    "reconnectDelay": 1000,
+    "maxReconnectDelay": 30000,
+    "pollIntervalMs": 5000,
+    "preferSse": true
+  },
+  "retry": {
+    "maxRetries": 3,
+    "initialDelayMs": 500,
+    "maxDelayMs": 10000,
+    "backoffMultiplier": 2,
+    "jitter": true,
+    "retryableStatusCodes": [408, 429, 500, 502, 503, 504]
+  },
+  "rateLimit": {
+    "perAttestorLimit": 60,
+    "globalLimit": 300,
+    "windowMs": 60000,
+    "idleRetentionMs": 120000,
+    "pruneIntervalCalls": 100
+  },
+  "knownAttestors": [
+    {
+      "address": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+      "name": "Testnet KYC Attestor",
+      "domain": "testanchor.stellar.org",
+      "attestationTypes": ["kyc_approved", "payment_confirmed"],
+      "enabled": true
+    }
+  ],
+  "discovery": {
+    "domains": ["testanchor.stellar.org"],
+    "cacheTtlSeconds": 300,
+    "timeoutMs": 10000,
+    "supportedSeps": ["SEP-1", "SEP-6", "SEP-10", "SEP-12", "SEP-24"],
+    "allowHttp": false
+  }
+}
