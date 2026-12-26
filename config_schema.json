@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://anchorkit.dev/schemas/config/v1/config_schema.json",
+  "title": "AnchorKit SDK Configuration",
+  "description": "Versioned JSON Schema for AnchorKit off-chain SDK configuration files, covering anchor endpoints, discovery metadata, timeouts, streaming, retry/rate-limit policies, and known attestors. Additive minor/patch changes within major version 1 remain backward-compatible with older v1 configs.",
+  "type": "object",
+  "required": ["schemaVersion", "anchorUrl"],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional URI pointing to this JSON Schema for editor autocompletion and validation."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1(\\.[0-9]+(\\.[0-9]+)?)?$",
+      "description": "Schema major/minor/patch version that this configuration file targets (major version 1, e.g. '1.0.0'). Future additive v1.x fields remain compatible with v1 configs."
+    },
+    "anchorUrl": {
+      "$ref": "#/$defs/httpUrl",
+      "description": "Primary anchor server base URL without a trailing slash (e.g. 'https://anchor.example.com')."
+    },
+    "domain": {
+      "$ref": "#/$defs/domainName",
+      "description": "Anchor home domain hosting /.well-known/stellar.toml (SEP-1) and used for multi-domain SEP-10 flows."
+    },
+    "network": {
+      "type": "string",
+      "enum": ["testnet", "public", "futurenet", "standalone"],
+      "description": "Target Stellar network name."
+    },
+    "networkPassphrase": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Explicit Stellar network passphrase (e.g. 'Test SDF Network ; September 2015')."
+    },
+    "contractId": {
+      "$ref": "#/$defs/stellarContractId",
+      "description": "Deployed AnchorKit Soroban contract address (C... strkey)."
+    },
+    "rpcUrl": {
+      "$ref": "#/$defs/httpUrl",
+      "description": "Soroban RPC endpoint URL used for contract reads and submissions."
+    },
+    "publicKey": {
+      "$ref": "#/$defs/stellarAccountId",
+      "description": "Default Stellar account public key (G... strkey) used for SEP-10 authentication."
+    },
+    "signingKey": {
+      "$ref": "#/$defs/stellarAccountId",
+      "description": "Anchor signing key advertised in stellar.toml (SIGNING_KEY) for verifying SEP-10 challenges."
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 30000,
+      "description": "Default HTTP request timeout in milliseconds."
+    },
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional SEP-10 JWT bearer token for authenticated anchor requests."
+    },
+    "maxWatched": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 50,
+      "description": "Top-level alias for streaming.maxWatched: maximum concurrent SEP-6 transactions watched."
+    },
+    "reconnectDelay": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Top-level alias for streaming.reconnectDelay: initial SSE reconnect backoff delay in milliseconds."
+    },
+    "maxReconnectDelay": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 30000,
+      "description": "Top-level alias for streaming.maxReconnectDelay: maximum SSE reconnect backoff delay in milliseconds."
+    },
+    "pollIntervalMs": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 5000,
+      "description": "Top-level alias for streaming.pollIntervalMs: polling fallback interval in milliseconds."
+    },
+    "preferSse": {
+      "type": "boolean",
+      "default": true,
+      "description": "Top-level alias for streaming.preferSse: prefer Server-Sent Events over HTTP polling."
+    },
+    "endpoints": {
+      "$ref": "#/$defs/endpointsConfig",
+      "description": "Explicit SEP and Stellar infrastructure endpoint overrides discovered from stellar.toml or configured statically."
+    },
+    "streaming": {
+      "$ref": "#/$defs/streamingConfig",
+      "description": "SEP-6 transaction streaming and polling configuration."
+    },
+    "retry": {
+      "$ref": "#/$defs/retryConfig",
+      "description": "Retry and exponential backoff policy for transient off-chain anchor request failures."
+    },
+    "rateLimit": {
+      "$ref": "#/$defs/rateLimitConfig",
+      "description": "Sliding-window rate-limiting settings for per-attestor and global anchor requests."
+    },
+    "knownAttestors": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/knownAttestor"
+      },
+      "description": "Allow-listed or pre-configured off-chain attestors trusted by the SDK."
+    },
+    "discovery": {
+      "$ref": "#/$defs/discoveryConfig",
+      "description": "Anchor discovery settings for fetching stellar.toml and probing supported SEP capabilities."
+    }
+  },
+  "$defs": {
+    "httpUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://[^\\s/$.?#].[^\\s]*$",
+      "description": "Absolute HTTP or HTTPS URL."
+    },
+    "domainName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$",
+      "description": "Syntactically valid DNS hostname (SEP-1 anchor domain)."
+    },
+    "stellarAccountId": {
+      "type": "string",
+      "pattern": "^G[A-Z2-7]{55}$",
+      "description": "Stellar Ed25519 public key (G... strkey)."
+    },
+    "stellarContractId": {
+      "type": "string",
+      "pattern": "^C[A-Z2-7]{55}$",
+      "description": "Soroban contract ID (C... strkey)."
+    },
+    "stellarAddress": {
+      "type": "string",
+      "pattern": "^[GC][A-Z2-7]{55}$",
+      "description": "Stellar account (G...) or Soroban contract (C...) address."
+    },
+    "endpointsConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "stellarToml": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "Direct URL to /.well-known/stellar.toml."
+        },
+        "federationServer": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-2 federation server endpoint (FEDERATION_SERVER)."
+        },
+        "webAuth": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-10 web authentication endpoint (WEB_AUTH_ENDPOINT)."
+        },
+        "transferServer": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-6 programmatic transfer server endpoint (TRANSFER_SERVER)."
+        },
+        "transferServerSep24": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-24 interactive transfer server endpoint (TRANSFER_SERVER_SEP0024)."
+        },
+        "kycServer": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-12 KYC server endpoint (KYC_SERVER)."
+        },
+        "directPaymentServer": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-31 direct payment server endpoint (DIRECT_PAYMENT_SERVER)."
+        },
+        "anchorQuoteServer": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "SEP-38 quote server endpoint (ANCHOR_QUOTE_SERVER)."
+        },
+        "horizon": {
+          "$ref": "#/$defs/httpUrl",
+          "description": "Stellar Horizon API endpoint URL."
+        }
+      }
+    },
+    "streamingConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxWatched": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 50
+        },
+        "reconnectDelay": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1000
+        },
+        "maxReconnectDelay": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 30000
+        },
+        "pollIntervalMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5000
+        },
+        "preferSse": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "retryConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 3,
+          "description": "Maximum number of retry attempts after the initial failed request."
+        },
+        "initialDelayMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 500,
+          "description": "Initial backoff delay in milliseconds before the first retry."
+        },
+        "maxDelayMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 15000,
+          "description": "Maximum backoff delay cap in milliseconds."
+        },
+        "backoffMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 2,
+          "description": "Exponential backoff multiplier applied per retry attempt."
+        },
+        "jitter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to apply randomized jitter to backoff delays."
+        },
+        "retryableStatusCodes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          },
+          "uniqueItems": true,
+          "default": [408, 429, 500, 502, 503, 504],
+          "description": "HTTP status codes eligible for automatic retry."
+        }
+      }
+    },
+    "rateLimitConfig": {
+      "type": "object",
+      "required": ["perAttestorLimit", "globalLimit", "windowMs"],
+      "additionalProperties": true,
+      "properties": {
+        "perAttestorLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum requests a single attestor may make within windowMs."
+        },
+        "globalLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum requests across all attestors combined within windowMs."
+        },
+        "windowMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Size of the sliding rate-limit window in milliseconds."
+        },
+        "idleRetentionMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How long an idle attestor counter is retained before pruning."
+        },
+        "pruneIntervalCalls": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of checkAndConsume calls between opportunistic prunes (0 disables)."
+        }
+      }
+    },
+    "knownAttestor": {
+      "type": "object",
+      "required": ["address"],
+      "additionalProperties": true,
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/stellarAddress",
+          "description": "On-chain Stellar address of the allow-listed attestor."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable label for the attestor."
+        },
+        "domain": {
+          "$ref": "#/$defs/domainName",
+          "description": "Home domain associated with this attestor."
+        },
+        "attestationTypes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "description": "Contract Symbol attestation types this attestor is expected to issue."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether this attestor entry is active."
+        }
+      }
+    },
+    "discoveryConfig": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "domains": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/domainName"
+          },
+          "description": "Anchor domains to discover via SEP-1 stellar.toml."
+        },
+        "cacheTtlSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 300,
+          "description": "TTL in seconds for caching discovered stellar.toml and /info metadata."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10000,
+          "description": "HTTP timeout in milliseconds for discovery probes."
+        },
+        "supportedSeps": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^SEP-[0-9]{1,4}$"
+          },
+          "description": "SEP standards expected or required during anchor discovery."
+        },
+        "allowHttp": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow non-HTTPS discovery URLs in local development environments only."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "$schema": "./config_schema.json",
+      "schemaVersion": "1.0.0",
+      "anchorUrl": "https://testanchor.stellar.org"
+    },
+    {
+      "$schema": "./config_schema.json",
+      "schemaVersion": "1.0.0",
+      "anchorUrl": "https://testanchor.stellar.org",
+      "domain": "testanchor.stellar.org",
+      "network": "testnet",
+      "networkPassphrase": "Test SDF Network ; September 2015",
+      "timeout": 15000,
+      "endpoints": {
+        "webAuth": "https://testanchor.stellar.org/auth",
+        "transferServer": "https://testanchor.stellar.org/sep6",
+        "transferServerSep24": "https://testanchor.stellar.org/sep24",
+        "kycServer": "https://testanchor.stellar.org/kyc"
+      },
+      "retry": {
+        "maxRetries": 3,
+        "initialDelayMs": 500,
+        "maxDelayMs": 10000,
+        "backoffMultiplier": 2,
+        "jitter": true
+      },
+      "rateLimit": {
+        "perAttestorLimit": 60,
+        "globalLimit": 300,
+        "windowMs": 60000
+      },
+      "knownAttestors": [
+        {
+          "address": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+          "name": "Testnet KYC Attestor",
+          "domain": "testanchor.stellar.org",
+          "attestationTypes": ["kyc_approved", "payment_confirmed"],
+          "enabled": true
+        }
+      ],
+      "discovery": {
+        "domains": ["testanchor.stellar.org"],
+        "cacheTtlSeconds": 300,
+        "timeoutMs": 10000,
+        "supportedSeps": ["SEP-1", "SEP-6", "SEP-10", "SEP-24"]
+      }
+    }
+  ]
+}
